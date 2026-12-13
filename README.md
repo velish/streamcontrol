@@ -5,7 +5,7 @@ PipeWire, WirePlumber and PySide6.
 
 ## Development status
 
-Current development baseline: v0.4.8.4.
+Current development baseline: v0.5.0.
 
 StreamControl is undergoing public release preparation.
 This repository is not yet a production release.
@@ -25,4 +25,5 @@ additional compatibility testing.
 
 ## Licence
 
-Pending final licence selection before public distribution.
+GPL-3.0-or-later. See LICENSE. Publisher: velish.
+Free community software; optional donations are planned.

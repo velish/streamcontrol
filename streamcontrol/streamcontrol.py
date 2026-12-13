@@ -3,6 +3,7 @@ import array, math, logging, tempfile, json, os, re, subprocess, sys, configpars
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import game_icons
+from version import VERSION
 from PySide6.QtCore import Qt, QTimer, QProcess, QLockFile, QSignalBlocker, QByteArray, Signal, QUrl, QProcessEnvironment
 from PySide6.QtGui import QIcon, QPixmap, QPainter, QPen, QColor, QPalette, QDesktopServices
 from PySide6.QtWidgets import (QApplication,QWidget,QVBoxLayout,QHBoxLayout,QLabel,QSlider,QCheckBox,QPushButton,QScrollArea,QSystemTrayIcon,QMenu,QComboBox,QMessageBox,QLineEdit,QToolButton,QTabWidget,QFileDialog,QInputDialog,QFrame,QGroupBox,QSizePolicy,QProgressBar,QColorDialog,QStyleFactory,QStyle,QStyleOptionSlider)
@@ -67,8 +68,7 @@ def identity_name(k):
     return re.sub(r'\.exe$', '', k.split(':',1)[-1], flags=re.I).casefold().strip()
 
 def atomic_json(path, value):
-    path.parent.mkdir(parents=True,exist_ok=True)
-    tmp=path.with_suffix('.tmp'); tmp.write_text(json.dumps(value,indent=2)); tmp.replace(path)
+    atomic_bytes(path, json.dumps(value,indent=2,allow_nan=False).encode('utf-8'))
 
 def replace_files(changes, rollback):
     """Snapshot every target before writing; recover on ordinary exceptions."""
@@ -159,26 +159,72 @@ def desktop_icons():
             except (OSError,ValueError,KeyError,configparser.Error): pass
     return result
 
+MAX_IMPORT_BYTES = 32 * 1024 * 1024
+
+def read_json(path):
+    with Path(path).open('rb') as f:
+        raw = f.read(MAX_IMPORT_BYTES + 1)
+    if len(raw) > MAX_IMPORT_BYTES:
+        raise ValueError('JSON exceeds 32 MiB limit')
+    return json.loads(raw)
+
+def validate_volume(d):
+    if not isinstance(d,dict) or type(d.get('volume')) is not int or not 0<=d['volume']<=150 or type(d.get('mute')) is not bool:
+        raise ValueError('Invalid volume (expected 0–150 percent)')
+
 def validate_profile(p):
-    if not isinstance(p,dict) or set(p)!={'apps','routes','sink','source'}: raise ValueError('Invalid profile structure')
-    for d in [*p['apps'].values(),p['sink'],p['source']]:
-        if type(d.get('volume')) is not int or not 0<=d['volume']<=1000 or type(d.get('mute')) is not bool: raise ValueError('Invalid profile volume')
+    if not isinstance(p,dict) or set(p)!={'apps','routes','sink','source'} or not isinstance(p['apps'],dict) or not isinstance(p['routes'],dict):
+        raise ValueError('Invalid profile structure')
+    for d in [*p['apps'].values(),p['sink'],p['source']]: validate_volume(d)
     if any(not isinstance(v,str) for v in p['routes'].values()) or any(not isinstance(p[k].get('name'),str) for k in ('sink','source')): raise ValueError('Invalid profile routing')
 
+def validate_config(name, value):
+    allowed={'settings.json':dict,'routes.json':dict,'hidden.json':list,'preferences.json':dict,'favorites.json':list,'aliases.json':dict,'routing-policy.json':dict,'profiles.json':dict}
+    if name not in allowed or not isinstance(value,allowed[name]): raise ValueError('Invalid configuration: '+name)
+    if name=='settings.json':
+        for d in value.values(): validate_volume(d)
+    elif name in ('routes.json','aliases.json'):
+        if any(not isinstance(v,str) for v in value.values()): raise ValueError('Invalid mapping')
+        if name=='aliases.json' and any(k==v or v in value for k,v in value.items()): raise ValueError('Invalid aliases')
+    elif name in ('hidden.json','favorites.json'):
+        if any(not isinstance(v,str) for v in value): raise ValueError('Invalid application list')
+    elif name=='profiles.json':
+        for k,p in value.items():
+            if not k.strip(): raise ValueError('Empty profile name')
+            validate_profile(p)
+    elif name=='routing-policy.json':
+        if value.get('mode','default') not in ('default','mute','alternative') or not isinstance(value.get('fallback',''),str): raise ValueError('Invalid routing policy')
+    elif name=='preferences.json':
+        for k in ('amplify','live_meters','microphone_monitoring','automatic_game_icons'):
+            if k in value and type(value[k]) is not bool: raise ValueError('Invalid preference: '+k)
+        if not isinstance(value.get('geometry',''),str): raise ValueError('Invalid geometry')
+        appearance=value.get('appearance',{})
+        if not isinstance(appearance,dict) or any(not isinstance(v,str) for v in appearance.values()): raise ValueError('Invalid appearance')
+        for k,choices in {'theme':('Native','Dark','Light'),'density':('Comfortable','Compact'),'range':('-60','-48','-36'),'meter':('Segmented','Continuous')}.items():
+            if k in appearance and appearance[k] not in choices: raise ValueError('Invalid appearance: '+k)
+    return value
+
+def load_config(path, default):
+    try: return validate_config(path.name,read_json(path))
+    except FileNotFoundError: return default
+    except (OSError,ValueError,TypeError,RecursionError):
+        logging.warning('Invalid configuration ignored: %s',path.name)
+        return default
+
 def validate_backup(data):
-    files=data['files']; allowed={'settings.json':dict,'routes.json':dict,'hidden.json':list,'preferences.json':dict,'favorites.json':list,'aliases.json':dict,'routing-policy.json':dict,'profiles.json':dict}
-    if data['format']!=1 or not isinstance(files,dict) or not files or any(k not in allowed or not isinstance(v,allowed[k]) for k,v in files.items()): raise ValueError('Invalid backup format')
-    if any(not isinstance(k,str) or not isinstance(v,dict) or type(v.get('volume')) is not int or not 0<=v['volume']<=1000 or type(v.get('mute')) is not bool for k,v in files.get('settings.json',{}).items()): raise ValueError('Invalid volume settings')
-    if any(not isinstance(v,str) for v in files.get('routes.json',{}).values()) or any(not isinstance(v,str) for k in ('hidden.json','favorites.json') for v in files.get(k,[])): raise ValueError('Invalid routing or application list')
-    aliases=files.get('aliases.json',{})
-    if any(not isinstance(v,str) or k==v or v in aliases for k,v in aliases.items()): raise ValueError('Invalid aliases')
-    icons={}
-    for k,v in data.get('icons',{}).items():
-        if not re.fullmatch(r'[0-9a-f]{64}\.png',k): raise ValueError('Invalid icon name')
-        raw=base64.b64decode(v,validate=True)
-        if len(raw)>4*1024*1024 or not raw.startswith(b'\x89PNG\r\n\x1a\n'): raise ValueError('Invalid icon')
+    if not isinstance(data,dict) or type(data.get('format')) is not int or data['format']!=1 or not isinstance(data.get('files'),dict) or not data['files']: raise ValueError('Invalid backup format')
+    files=data['files']
+    for k,v in files.items(): validate_config(k,v)
+    icons={}; encoded=data.get('icons',{})
+    if not isinstance(encoded,dict) or len(encoded)>512: raise ValueError('Invalid icon collection')
+    total=0
+    for k,v in encoded.items():
+        if not re.fullmatch(r'[0-9a-f]{64}\.png',k) or not isinstance(v,str) or len(v)>6*1024*1024: raise ValueError('Invalid icon entry')
+        raw=base64.b64decode(v,validate=True); total+=len(raw)
+        if len(raw)>4*1024*1024 or total>16*1024*1024 or len(raw)<24 or not raw.startswith(b'\x89PNG\r\n\x1a\n') or raw[12:16]!=b'IHDR': raise ValueError('Invalid icon')
+        w,h=int.from_bytes(raw[16:20],'big'),int.from_bytes(raw[20:24],'big')
+        if not 0<w<=2048 or not 0<h<=2048: raise ValueError('Invalid icon dimensions')
         icons[k]=raw
-    for name, profile in files.get("profiles.json",{}).items(): validate_profile(profile)
     return files, icons
 
 def pcm_peaks(raw, channels):
@@ -549,7 +595,7 @@ from window_state import WindowState
 
 class Mixer(QWidget):
     def __init__(self):
-        super().__init__(); self.setWindowTitle('StreamControl v0.4.8.4'); self.resize(620,760)
+        super().__init__(); self.setWindowTitle(f'StreamControl v{VERSION}'); self.resize(620,760)
         self.overrides={}; self.seen={}; self.rows={}; self.known={}; self.active={}; self.master_drag=False; self.hidden=set(); self.hide_buttons={}; self.labels={}; self.icons={}; self.order=None
         self.hidden_path=CONFIG.with_name("hidden.json")
         self.local_paths_path=CONFIG.with_name('local-paths.json'); self.local_paths={}; self.location_pool=ThreadPoolExecutor(max_workers=1); self.location_jobs={}; self.location_attempted={}; self.location_pending={}; self.location_generation={}
@@ -558,11 +604,11 @@ class Mixer(QWidget):
             if isinstance(paths,dict): self.local_paths={k:({'path':v,'source':'Previously remembered'} if isinstance(v,str) else v) for k,v in paths.items() if isinstance(v,str) or (isinstance(v,dict) and isinstance(v.get('path'),str))}
         except (OSError,ValueError): pass
         self.desktop_icons=desktop_icons(); self.favorites_path=CONFIG.with_name('favorites.json'); self.favorites=set(); self.collapsed=[False,False]
-        try: self.favorites=set(json.loads(self.favorites_path.read_text()))
+        try: self.favorites=set(load_config(self.favorites_path,[]))
         except (OSError,ValueError): pass
         self.profiles_path=CONFIG.with_name("profiles.json"); self.profiles={}
         try:
-            self.profiles=json.loads(self.profiles_path.read_text())
+            self.profiles=load_config(self.profiles_path,{})
             for profile in self.profiles.values(): validate_profile(profile)
         except (OSError,ValueError,TypeError,AttributeError): self.profiles={}
         self.favorite_buttons={}; self.device_rows={}; self.icon_cache={}; self.custom_icons=CONFIG.with_name("icons")
@@ -572,15 +618,15 @@ class Mixer(QWidget):
         self.alias_path=CONFIG.with_name('aliases.json'); self.policy_path=CONFIG.with_name('routing-policy.json'); self.aliases={}; self.policy={}; self.privacy={}
         for path,attr in ((self.alias_path,'aliases'),(self.policy_path,'policy')):
             try:
-                value=json.loads(path.read_text())
+                value=load_config(path,{})
                 if isinstance(value,dict): setattr(self,attr,value)
             except (OSError,ValueError): pass
         self.route_path=CONFIG.with_name('routes.json'); self.routes={}; self.sinks=[]; self.sources=[]; self.default_sink=''; self.route_widgets={}; self.route_attempts={}; self.route_error=''
-        try: self.routes=json.loads(self.route_path.read_text())
+        try: self.routes=load_config(self.route_path,{})
         except (OSError,ValueError): pass
-        try: self.hidden=set(json.loads(self.hidden_path.read_text()))
+        try: self.hidden=set(load_config(self.hidden_path,[]))
         except (OSError,ValueError): pass
-        try: self.overrides=json.loads(CONFIG.read_text())
+        try: self.overrides=load_config(CONFIG,{})
         except (OSError,ValueError): pass
         outer=QVBoxLayout(self); outer.setSpacing(10)
         brand=QHBoxLayout(); logo=QLabel(); logo.setPixmap(QIcon.fromTheme('audio-volume-high').pixmap(36,36)); brand.addWidget(logo); brand.addWidget(QLabel('<b style="font-size:18pt">StreamControl</b><br>Personal audio management'),1); outer.addLayout(brand)
@@ -609,7 +655,7 @@ class Mixer(QWidget):
         self.input=QComboBox(); ml.addWidget(self.input); self.input.activated.connect(lambda _:self.select_device('source',self.input))
         self.mic=VolumeSlider(Qt.Orientation.Horizontal); self.mic.setRange(0,100); ml.addWidget(self.mic); self.mic.valueChanged.connect(lambda _:self.device_volume('source',self.input,self.mic))
         self.ceiling=100; self.prefs_path=CONFIG.with_name('preferences.json')
-        try: self.ceiling=150 if json.loads(self.prefs_path.read_text()).get('amplify') else 100
+        try: self.ceiling=150 if load_config(self.prefs_path,{}).get('amplify') else 100
         except (OSError,ValueError): pass
         self.amplify=QCheckBox('Allow output amplification to 150%'); self.amplify.setChecked(self.ceiling==150); al.addWidget(self.amplify); self.amplify.clicked.connect(self.set_ceiling)
         with QSignalBlocker(self.master): self.master.setMaximum(self.ceiling)
@@ -619,7 +665,7 @@ class Mixer(QWidget):
         self.policy_combo.activated.connect(self.save_policy); self.fallback_combo.activated.connect(self.save_policy)
         icon_group=QGroupBox('Automatic application icons'); il=QVBoxLayout(icon_group); sl.addWidget(icon_group)
         self.game_enabled=QCheckBox('Enable automatic game icons'); il.addWidget(self.game_enabled)
-        try: self.game_enabled.setChecked(json.loads(self.prefs_path.read_text()).get('automatic_game_icons',True) is True)
+        try: self.game_enabled.setChecked(load_config(self.prefs_path,{}).get('automatic_game_icons',True) is True)
         except (OSError,ValueError,AttributeError): self.game_enabled.setChecked(True)
         self.game_enabled.toggled.connect(self.toggle_game_icons)
         for title,fn in [('Clear automatic icon cache',self.clear_game_icons),('Rebuild automatic icon cache',self.rebuild_game_icons),('Icon cache information…',self.game_cache_info)]:
@@ -639,7 +685,7 @@ class Mixer(QWidget):
         scroll=QScrollArea(); scroll.setWidgetResizable(True); body=QWidget(); self.list=QVBoxLayout(body); self.list.setAlignment(Qt.AlignmentFlag.AlignTop); scroll.setWidget(body); layout.addWidget(scroll)
         self.active_header=QPushButton(); self.inactive_header=QPushButton(); self.active_header.clicked.connect(lambda:self.toggle_section(0)); self.inactive_header.clicked.connect(lambda:self.toggle_section(1))
         for header in (self.active_header,self.inactive_header): header.setStyleSheet("font-weight: bold; padding: 5px;"); self.list.addWidget(header)
-        outer.addWidget(QLabel('v0.4.8.4 · Saved preferences restore when playback starts.'))
+        outer.addWidget(QLabel(f'v{VERSION} · Saved preferences restore when playback starts.'))
         self.device_timer=QTimer(self); self.device_timer.timeout.connect(self.refresh_levels); self.device_timer.start(5000)
         self.device_pending=QTimer(self); self.device_pending.setSingleShot(True); self.device_pending.timeout.connect(self.refresh_levels)
         self.timer=QTimer(self); self.timer.timeout.connect(lambda: self.refresh(False)); self.timer.start(5000)
@@ -650,7 +696,7 @@ class Mixer(QWidget):
         self.monitor_toggle=QCheckBox('Enable live audio meters (while visible)'); al.addWidget(self.monitor_toggle)
         self.mic_toggle=QCheckBox('Allow microphone activity monitoring'); al.addWidget(self.mic_toggle)
         self.monitor_toggle.setToolTip('Uses local temporary parec streams; no audio saved. Up to eight application streams.'); self.mic_toggle.setToolTip('Explicitly enables microphone capture for level measurement only.')
-        try: monitoring=json.loads(self.prefs_path.read_text())
+        try: monitoring=load_config(self.prefs_path,{})
         except (OSError,ValueError): monitoring={}
         if not isinstance(monitoring,dict): monitoring={}
         self.monitor_toggle.setChecked(monitoring.get("live_meters") is True)
@@ -659,7 +705,7 @@ class Mixer(QWidget):
         self.monitor_toggle.toggled.connect(self.save_monitoring); self.mic_toggle.toggled.connect(self.save_monitoring)
         self.tabs.currentChanged.connect(lambda _:self.monitor_tick()); QApplication.instance().aboutToQuit.connect(self.stop_monitors)
         self.appearance_group=QGroupBox('Appearance'); appearance=QVBoxLayout(self.appearance_group); sl.insertWidget(0,self.appearance_group)
-        try: self.appearance=json.loads(self.prefs_path.read_text()).get('appearance',{})
+        try: self.appearance=load_config(self.prefs_path,{}).get('appearance',{})
         except (OSError,ValueError,AttributeError): self.appearance={}
         if not isinstance(self.appearance,dict): self.appearance={}
         self.native_palette=QPalette(QApplication.instance().palette())
@@ -672,15 +718,15 @@ class Mixer(QWidget):
         reset=QPushButton('Reset accent to theme default'); appearance.addWidget(reset); reset.clicked.connect(self.reset_accent)
         self.apply_appearance()
         try:
-            geometry=json.loads(self.prefs_path.read_text()).get('geometry','')
+            geometry=load_config(self.prefs_path,{}).get('geometry','')
             if geometry: self.restoreGeometry(QByteArray.fromBase64(geometry.encode('ascii')))
         except (OSError,ValueError,AttributeError,TypeError): pass
         QApplication.instance().aboutToQuit.connect(self.save_geometry)
     def write_preferences(self, **updates):
-        try: data=json.loads(self.prefs_path.read_text())
+        try: data=load_config(self.prefs_path,{})
         except (OSError,ValueError): data={}
         if not isinstance(data,dict): data={}
-        data.update(updates); tmp=self.prefs_path.with_suffix('.tmp'); tmp.write_text(json.dumps(data,indent=2)); tmp.replace(self.prefs_path)
+        data.update(updates); atomic_json(self.prefs_path,data)
     def save_monitoring(self,*_):
         try:
             self.write_preferences(live_meters=self.monitor_toggle.isChecked(), microphone_monitoring=self.mic_toggle.isChecked())
@@ -779,7 +825,7 @@ class Mixer(QWidget):
 
     def stop_monitors(self):
         for capture in self.captures.values(): capture.stop()
-        self.captures.clear()
+        self.captures.clear(); self.meter_retry.clear()
     def monitor_tick(self):
         if not hasattr(self, '_window_state'):
             self._window_state = WindowState(
@@ -817,8 +863,15 @@ class Mixer(QWidget):
         if devices and self.mic_toggle.isChecked() and self.input.currentData(): desired[('mic',self.input.currentData(),1,None)]=self.mic_meter
         for key in list(self.captures):
             if key not in desired: self.captures.pop(key).stop()
+        now=time.monotonic()
+        for key in list(self.meter_retry):
+            if key not in desired: self.meter_retry.pop(key,None)
         for key,meter in desired.items():
+            if key in self.captures and self.captures[key].failed:
+                self.captures.pop(key).stop(); self.meter_retry[key]=now+5
             if key not in self.captures:
+                if now < self.meter_retry.get(key,0): targets[meter]=([0.0]*meter.channels,False,True); continue
+                self.meter_retry.pop(key,None)
                 if not shutil.which('parec'): targets[meter]=([0.0]*meter.channels,False,True); continue
                 self.captures[key]=PeakCapture(self,key[1],key[2],key[3])
             capture=self.captures[key]; values=capture.take(); entry=targets.setdefault(meter,([0.0]*meter.channels,False,False))
@@ -895,7 +948,7 @@ class Mixer(QWidget):
         path,_=QFileDialog.getOpenFileName(self,'Import profile','','JSON (*.json)')
         if not path: return
         try:
-            d=json.loads(Path(path).read_text()); name=d['name']; p=d['profile']; validate_profile(p)
+            d=read_json(Path(path)); name=d['name']; p=d['profile']; validate_profile(p)
             if d['format']!=1 or not isinstance(name,str) or not name.strip(): raise ValueError('Invalid profile file')
             if name in self.profiles and QMessageBox.question(self,'Replace profile',name+' already exists. Replace?')!=QMessageBox.StandardButton.Yes: return
             atomic_json(self.profiles_path,{**self.profiles,name:p}); self.profiles[name]=p; self.update_profiles()
@@ -962,7 +1015,7 @@ class Mixer(QWidget):
         self.policy={'mode':['default','mute','alternative'][self.policy_combo.currentIndex()],'fallback':self.fallback_combo.currentData() or ''}
         atomic_json(self.policy_path,self.policy); self.route_attempts.clear(); self.refresh()
     def persist(self):
-        CONFIG.parent.mkdir(parents=True,exist_ok=True); tmp=CONFIG.with_suffix('.tmp'); tmp.write_text(json.dumps(self.overrides,indent=2)); tmp.replace(CONFIG)
+        atomic_json(CONFIG,self.overrides)
     def set_master(self):
         try: pactl('set-sink-volume',self.output.currentData() or '@DEFAULT_SINK@',str(self.master.value())+'%')
         except Exception as e: self.status.setText(str(e))
@@ -1038,14 +1091,14 @@ class Mixer(QWidget):
         if k in self.hidden: self.hidden.remove(k)
         else: self.hidden.add(k)
         self.hidden_path.parent.mkdir(parents=True,exist_ok=True)
-        self.hidden_path.write_text(json.dumps(sorted(self.hidden)))
+        atomic_json(self.hidden_path,sorted(self.hidden))
         self.visibility()
     def toggle_section(self,i):
         self.collapsed[i]=not self.collapsed[i]; self.visibility()
     def favorite(self,k):
         if k in self.favorites: self.favorites.remove(k)
         else: self.favorites.add(k)
-        self.favorites_path.write_text(json.dumps(sorted(self.favorites))); self.visibility()
+        atomic_json(self.favorites_path,sorted(self.favorites)); self.visibility()
     def refresh_icon_rows(self):
         self.icon_cache.clear(); self.icon_sources.clear()
         for k in self.rows:
@@ -1212,14 +1265,14 @@ class Mixer(QWidget):
         try:
             files={p.name:json.loads(p.read_text()) for p in (CONFIG,self.route_path,self.hidden_path,self.prefs_path,self.favorites_path,self.alias_path,self.policy_path,self.profiles_path) if p.exists()}
             data={'format':1,'files':files,'icons':{p.name:base64.b64encode(p.read_bytes()).decode() for p in self.custom_icons.glob('*.png') if re.fullmatch(r'[0-9a-f]{64}\.png',p.name)}}
-            validate_backup(data); atomic_json(Path(name),data); validate_backup(json.loads(Path(name).read_text())); QMessageBox.information(self,'Backup complete','Backup written and validated.')
+            validate_backup(data); atomic_json(Path(name),data); validate_backup(read_json(Path(name))); QMessageBox.information(self,'Backup complete','Backup written and validated.')
         except Exception as e: self.report_error('Backup failed',e)
     def restore_config(self):
         name,_=QFileDialog.getOpenFileName(self,'Restore backup','','JSON (*.json)')
         if not name: return
         paused=False
         try:
-            files,icons=validate_backup(json.loads(Path(name).read_text()))
+            files,icons=validate_backup(read_json(Path(name)))
             if QMessageBox.question(self,'Restore backup','Replace included configuration files and exit StreamControl?')!=QMessageBox.StandardButton.Yes: return
             for t in (self.timer,self.pending,self.device_timer,self.device_pending): t.stop()
             self.sub.blockSignals(True); paused=True
@@ -1507,7 +1560,7 @@ class Mixer(QWidget):
         for cmd in [('wpctl','status'),('pactl','info'),('pactl','list','sinks'),('pactl','list','sources'),('pactl','list','cards')]:
             try: report.append('$ '+' '.join(cmd)+'\n'+subprocess.check_output(cmd,text=True,timeout=3,stderr=subprocess.STDOUT))
             except Exception as e: report.append(str(e))
-        summary=['StreamControl v0.4.8.4', 'Monitoring enabled: '+str(self.monitor_toggle.isChecked()), 'Microphone opt-in: '+str(self.mic_toggle.isChecked()), 'Capture processes: '+str([(str(k),c.process.processId()) for k,c in self.captures.items()]), 'Output mixer modes:']+[d.get('description',d['name'])+': '+('Hardware' if 'HW_VOLUME_CTRL' in d.get('flags',[]) else 'Software')+' / '+('available' if available(d) else 'unplugged') for d in self.sinks]
+        summary=[f'StreamControl v{VERSION}', 'Monitoring enabled: '+str(self.monitor_toggle.isChecked()), 'Microphone opt-in: '+str(self.mic_toggle.isChecked()), 'Capture processes: '+str([(str(k),c.process.processId()) for k,c in self.captures.items()]), 'Output mixer modes:']+[d.get('description',d['name'])+': '+('Hardware' if 'HW_VOLUME_CTRL' in d.get('flags',[]) else 'Software')+' / '+('available' if available(d) else 'unplugged') for d in self.sinks]
         content='\n'.join(summary)+'\n\n'+'\n'.join(report)
         view=QPlainTextEdit(content); view.setReadOnly(True); layout.addWidget(view)
         export=QPushButton('Export report…'); layout.addWidget(export)
@@ -1562,7 +1615,7 @@ class Mixer(QWidget):
         if value: self.routes[k]=value
         else: self.routes.pop(k,None)
         try:
-            CONFIG.parent.mkdir(parents=True,exist_ok=True); tmp=self.route_path.with_suffix('.tmp'); tmp.write_text(json.dumps(self.routes,indent=2)); tmp.replace(self.route_path)
+            atomic_json(self.route_path,self.routes)
             self.route_attempts.clear(); self.route_error=''; self.refresh()
         except Exception as e: self.status.setText(str(e))
     def device_dialog(self):
@@ -1599,8 +1652,8 @@ class Mixer(QWidget):
             self._window_state.close()
 
     def closeEvent(self,event):
-        if tray.isVisible(): self.hide(); event.ignore()
-        else: event.accept()
+        if QSystemTrayIcon.isSystemTrayAvailable() and tray.isVisible(): self.hide(); event.ignore()
+        else: event.accept(); QApplication.quit()
 
 if __name__=='__main__':
     app=QApplication(sys.argv); app.setApplicationName('StreamControl'); app.setQuitOnLastWindowClosed(False)
@@ -1610,7 +1663,7 @@ if __name__=='__main__':
         QMessageBox.warning(None,'StreamControl','StreamControl is already running. Quit the existing tray instance first.'); sys.exit(1)
     from logging.handlers import RotatingFileHandler
     logging.basicConfig(handlers=[RotatingFileHandler(CONFIG.with_name("streamcontrol.log"),maxBytes=1024*1024,backupCount=3)],level=logging.WARNING,format="%(asctime)s %(levelname)s %(message)s")
-    window=Mixer(); tray=QSystemTrayIcon(QIcon.fromTheme('audio-volume-high'),app); menu=QMenu(); menu.aboutToShow.connect(lambda:window.tray_menu(menu)); window.tray_menu(menu); tray.setContextMenu(menu); tray.activated.connect(lambda reason:window.show() if reason==QSystemTrayIcon.ActivationReason.Trigger else None); tray.show(); window.show(); code=app.exec(); window.sub.blockSignals(True); window.sub.kill(); window.sub.waitForFinished(1000); window.game_pool.shutdown(wait=True,cancel_futures=True); window.location_pool.shutdown(wait=True,cancel_futures=True);
+    window=Mixer(); tray=QSystemTrayIcon(QIcon.fromTheme('audio-volume-high'),app); menu=QMenu(); menu.aboutToShow.connect(lambda:window.tray_menu(menu)); window.tray_menu(menu); tray.setContextMenu(menu); tray.activated.connect(lambda reason:window.show() if reason==QSystemTrayIcon.ActivationReason.Trigger else None); tray.show() if QSystemTrayIcon.isSystemTrayAvailable() else None; window.show(); code=app.exec(); window.sub.blockSignals(True); window.sub.kill(); window.sub.waitForFinished(1000); window.game_pool.shutdown(wait=True,cancel_futures=True); window.location_pool.shutdown(wait=True,cancel_futures=True);
     if window.game_clear_pending: window.finish_game_clear()
     lock.unlock();
     if getattr(window,"restart_requested",False): subprocess.Popen([sys.executable, str(Path(__file__).resolve())],start_new_session=True)

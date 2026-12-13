@@ -60,3 +60,9 @@ credentials.json
 .idea/
 .vscode/
 .DS_Store
+
+# Additional local data
+local-paths.json
+routing-policy.json
+automatic-icons/
+instance.lock
