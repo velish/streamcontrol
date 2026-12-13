@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 import array, math, logging, tempfile, json, os, re, subprocess, sys, configparser, base64, shutil, time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor

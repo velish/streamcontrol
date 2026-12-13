@@ -1,5 +1,44 @@
-# Third-party notices — preliminary inventory
+# Third-party notices
 
-StreamControl source is intended to be GPL-3.0-or-later. Runtime dependencies are installed separately, not bundled in the native package: Python (PSF licence), Qt/PySide6 (Qt for Python licensing includes LGPL/GPL and commercial options), dbus-python, PulseAudio client utilities, PipeWire and WirePlumber. Optional tools include icoutils and alsa-utils. Consult the exact installed package licence files and upstream notices for applicable terms. This inventory is not a completed licence audit.
+StreamControl is distributed under GPL-3.0-or-later.
 
-Screenshots depict third-party application icons and hardware names for demonstration. These marks and artwork belong to their respective owners; no endorsement is implied. Do not distribute extracted proprietary game icons as application assets. Confirm screenshot publication rights and source provenance before public release.
+Runtime dependencies are installed separately through
+the operating system's package manager. They are not
+bundled as third-party binaries in StreamControl.
+
+## Verified dependency declarations
+
+The following licence declarations were obtained from
+installed Arch Linux package metadata on 13 December 2026.
+
+| Component | Tested version | Declared licence |
+|---|---|---|
+| Python | 3.14.10 | PSF-2.0 |
+| PySide6 | 6.12.1 | GPL-3.0-only / LGPL-3.0-only / commercial / Qt GPL exception |
+| Shiboken6 | 6.12.1 | GPL-3.0-only / LGPL-3.0-only / commercial / Qt GPL exception |
+| Qt6 Base | 6.12.1 | GPL-3.0-only / LGPL-3.0-only / commercial / Qt GPL exception |
+| Qt6 SVG | 6.12.1 | GPL-3.0-only / LGPL-3.0-only / commercial / Qt GPL exception |
+| libpulse | 17.0 | LGPL-2.1-or-later |
+| PipeWire | 1.6.12 | MIT / LGPL-2.1-or-later |
+| PipeWire Pulse | 1.6.12 | MIT |
+| WirePlumber | 0.5.21 | MIT |
+| dbus-python | 1.5.1 | MIT |
+| icoutils | 0.32.3 | GPL-3.0-or-later |
+| alsa-utils | 1.2.16 | GPL-2.0-or-later |
+
+These are package-level declarations, not a comprehensive
+legal audit of every upstream component. Consult the
+upstream projects and installed licence files for the
+applicable terms.
+
+## Application names and artwork
+
+Third-party application names, logos and icons shown in
+screenshots belong to their respective owners.
+
+Screenshots demonstrate StreamControl functionality and
+do not imply affiliation or endorsement.
+
+StreamControl may discover application icons from software
+already installed on the user's computer. Proprietary game
+icons are not distributed as bundled application assets.

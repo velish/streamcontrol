@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 import ast, base64, json, logging, re, tempfile, unittest
 from pathlib import Path
 source=Path(__file__).with_name('streamcontrol.py')

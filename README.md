@@ -6,7 +6,7 @@
 
 Persistent per-application audio management for Linux, built for PipeWire. Set volumes for remembered applications even when they are not playing, and restore preferences when playback begins.
 
-**Current baseline:** v0.6.0 · GPL-3.0-or-later · Developed by velish
+**Current release:** v0.9.0-beta.1 (Public Beta) · GPL-3.0-or-later · Developed by velish
 
 <p align="center"><img src="docs/screenshots/01-mixer-native.png" width="440" alt="StreamControl mixer with active and inactive applications"></p>
 
@@ -43,3 +43,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). All featu
 ## Licence
 
 GPL-3.0-or-later. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+
+## Third-party trademarks and artwork
+
+Third-party application names, logos and icons shown in
+screenshots belong to their respective owners and are
+displayed for illustrative purposes.
+
+StreamControl is an independent project and is not
+affiliated with or endorsed by those companies.
+
+Proprietary application icons are not bundled as
+StreamControl application assets.

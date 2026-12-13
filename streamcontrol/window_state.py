@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Optional KDE Wayland window-state provider.
 
 No audio capture, external network access, KWin scripts

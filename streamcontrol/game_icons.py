@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Local-only game discovery. No audio operations or network access."""
 import os, re, json, hashlib, subprocess, shutil, tempfile
 from pathlib import Path

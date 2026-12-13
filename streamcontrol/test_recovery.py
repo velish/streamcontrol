@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Offline tests of actual recovery helpers; no Qt or audio server required."""
 import ast, pathlib, tempfile, os, shutil, json, unittest
 from unittest.mock import patch

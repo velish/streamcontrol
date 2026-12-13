@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 set -euo pipefail
 [[ $EUID != 0 && $# == 0 ]] || { echo 'Run as normal user without arguments.'; exit 1; }
 data=${XDG_DATA_HOME:-$HOME/.local/share}

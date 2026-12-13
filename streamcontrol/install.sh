@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 set -euo pipefail
 cd "$(dirname "$0")"
 [[ $EUID != 0 ]] || { echo 'Run as your normal user.'; exit 1; }
