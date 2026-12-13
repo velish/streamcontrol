@@ -1,0 +1,62 @@
+# Python-generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Build and distribution output
+build/
+dist/
+*.egg-info/
+*.pkg.tar.*
+src/
+pkg/
+
+# Development and diagnostic evidence
+*.log
+*.bak
+*.pre-*
+*.tmp
+*.swp
+*~
+deployment-*
+benchmarks/
+diagnostics/
+backups/
+rollback/
+evidence/
+SC-CP-*/
+
+# Personal application configuration
+settings.json
+routes.json
+hidden.json
+favorites.json
+aliases.json
+preferences.json
+policy.json
+profiles.json
+locations.json
+icons/
+game_cache/
+streamcontrol-backup*.json
+
+# Credentials and local environment
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+
+# Editor and operating system files
+.idea/
+.vscode/
+.DS_Store
