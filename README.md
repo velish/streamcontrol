@@ -1,11 +1,45 @@
+<p align="center"><img src="streamcontrol/streamcontrol.svg" width="96" alt="StreamControl logo"></p>
+
 # StreamControl
 
-Persistent per-application audio control for Linux with PipeWire, WirePlumber and PySide6. Free community software by velish, licensed GPL-3.0-or-later. Optional donations are planned; no paid features.
+**Your audio. Your rules.**
 
-## Distribution candidate 0.6.0
+Persistent per-application audio management for Linux, built for PipeWire. Set volumes for remembered applications even when they are not playing, and restore preferences when playback begins.
 
-Initial target: Arch/Garuda, KDE Plasma Wayland. Other environments are not yet validated. Native package installation does not enable autostart or modify personal settings. Quit existing instances before upgrading. Remove any older per-user installation using its own uninstall script before installing the native package: a local desktop entry can shadow the system entry. Back up your configuration first. Do not use the manual uninstall script to remove a pacman-managed installation.
+**Current baseline:** v0.6.0 · GPL-3.0-or-later · Developed by velish
 
-Build from the supplied packaging bundle with `makepkg` as a normal user; install the resulting package with `sudo pacman -U <package-file>`. Launch `streamcontrol` or select StreamControl in the application menu. Remove with `sudo pacman -R streamcontrol`; settings remain. Manual source installation remains available via `streamcontrol/install.sh [--autostart]` with dependencies already installed.
+<p align="center"><img src="docs/screenshots/01-mixer-native.png" width="440" alt="StreamControl mixer with active and inactive applications"></p>
 
-Live meters use local capture processes; microphone monitoring is opt-in. Routing fallback is best effort, not a privacy guarantee. See [application documentation](streamcontrol/README.md) and [changelog](CHANGELOG.md).
+## Features
+
+- Persistent application volume and mute controls, search, favourites and identity grouping.
+- Per-application output routing and default output/microphone selection.
+- Optional local live audio meters, with separate microphone monitoring permission.
+- Named audio profiles, configuration backup and restore, and tray controls.
+- Local game icon and location discovery for Steam, Proton, Wine and Bottles (best effort).
+- Native, dark and light themes, compact cards and custom accent colours.
+- No mandatory account, subscription or application telemetry.
+
+| Devices | Routing | Light theme |
+| --- | --- | --- |
+| ![Devices](docs/screenshots/02-devices.png) | ![Routing](docs/screenshots/03-application-routing.png) | ![Light](docs/screenshots/06-mixer-light.png) |
+
+[Full screenshot gallery](docs/screenshots/README.md)
+
+## Installation
+
+Initially tested on Garuda Linux, KDE Plasma Wayland, PipeWire and WirePlumber. Other distributions and desktops are not yet validated. See [installation](docs/INSTALLATION.md) for native Arch packaging and source installation. Public downloads and AUR publication are pending.
+
+## Known limitations
+
+StreamControl must be running to apply saved overrides. Very short notifications may play before an override is applied. Native streams not exposed through Pulse compatibility may not be controllable. Multiple streams can share an application identity. Device fallback and mute are best effort, not a guarantee of confidential playback. Game discovery can require a manually selected location. KDE Wayland monitoring depends on window-state availability. Gaming performance impact has not been conclusively established.
+
+[Usage](docs/USAGE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
+
+## Contributing and support
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). All features are free; optional donations are planned. No donation provider has been selected.
+
+## Licence
+
+GPL-3.0-or-later. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

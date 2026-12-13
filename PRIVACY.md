@@ -1,0 +1,3 @@
+# Privacy
+
+StreamControl is designed for local operation, without application telemetry or mandatory accounts. It reads local audio state, remembered application identities, desktop entries and game metadata. Settings, logs and icon caches are stored locally. Optional meters process temporary PCM samples locally; microphone monitoring is separately opt-in. Audio is not intentionally saved by the meter implementation. Diagnostic exports and backups may expose local identifiers, names and paths; review before sharing. Routing fallback is best effort, not a privacy boundary. External package repositories, GitHub and any future donation service have their own policies.

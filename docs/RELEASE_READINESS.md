@@ -1,0 +1,3 @@
+# Publication gates
+
+Accepted local baseline: v0.6.0, commit d052997. Before publication: verify GitHub namespace and AUR name availability, complete source/dependency and screenshot rights review, enable private vulnerability reporting, run hosted CI, select release integrity/signing policy, and verify public package source URL/checksum. Current local PKGBUILD remains unchanged. Disable unnecessary debug package prediction in the future public recipe and rebuild/test it. Donation provider remains undecided. Public beta version and package must match; do not relabel the existing 0.6.0 binary as 0.9.0-beta.1. No live audio or cross-desktop tests are performed by CI.

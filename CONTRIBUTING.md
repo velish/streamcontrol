@@ -1,0 +1,3 @@
+# Contributing
+
+Discuss substantial changes before implementation. Keep changes focused, preserve existing configuration compatibility and avoid telemetry or unnecessary privileges. Run `cd streamcontrol && python -B -m unittest discover -v`. Test audio changes on a real PipeWire desktop; document environment and results. Do not commit personal settings, logs, caches or proprietary game assets. Contributions must be compatible with GPL-3.0-or-later; identify third-party material and its licence. By submitting a contribution you agree to license your contribution under the project licence and confirm you have permission to do so.
