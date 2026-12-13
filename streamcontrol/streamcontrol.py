@@ -629,7 +629,7 @@ class Mixer(QWidget):
         try: self.overrides=load_config(CONFIG,{})
         except (OSError,ValueError): pass
         outer=QVBoxLayout(self); outer.setSpacing(10)
-        brand=QHBoxLayout(); logo=QLabel(); logo.setPixmap(QIcon.fromTheme('audio-volume-high').pixmap(36,36)); brand.addWidget(logo); brand.addWidget(QLabel('<b style="font-size:18pt">StreamControl</b><br>Personal audio management'),1); outer.addLayout(brand)
+        brand=QHBoxLayout(); logo=QLabel(); logo.setPixmap(QIcon(str(Path(__file__).with_name('streamcontrol.svg'))).pixmap(36,36)); brand.addWidget(logo); brand.addWidget(QLabel('<b style="font-size:18pt">StreamControl</b><br>Personal audio management'),1); outer.addLayout(brand)
         self.tabs=QTabWidget(); outer.addWidget(self.tabs)
         mixer=QWidget(); layout=QVBoxLayout(mixer); self.tabs.addTab(mixer,'Mixer')
         devices=QWidget(); dl=QVBoxLayout(devices); self.tabs.addTab(devices,'Devices')
@@ -1656,14 +1656,14 @@ class Mixer(QWidget):
         else: event.accept(); QApplication.quit()
 
 if __name__=='__main__':
-    app=QApplication(sys.argv); app.setApplicationName('StreamControl'); app.setQuitOnLastWindowClosed(False)
+    app=QApplication(sys.argv); app.setApplicationName('StreamControl'); app.setDesktopFileName('streamcontrol'); app.setWindowIcon(QIcon(str(Path(__file__).with_name('streamcontrol.svg')))); app.setQuitOnLastWindowClosed(False)
     CONFIG.parent.mkdir(parents=True,exist_ok=True)
     lock=QLockFile(str(CONFIG.with_name('instance.lock')))
     if not lock.tryLock(0):
         QMessageBox.warning(None,'StreamControl','StreamControl is already running. Quit the existing tray instance first.'); sys.exit(1)
     from logging.handlers import RotatingFileHandler
     logging.basicConfig(handlers=[RotatingFileHandler(CONFIG.with_name("streamcontrol.log"),maxBytes=1024*1024,backupCount=3)],level=logging.WARNING,format="%(asctime)s %(levelname)s %(message)s")
-    window=Mixer(); tray=QSystemTrayIcon(QIcon.fromTheme('audio-volume-high'),app); menu=QMenu(); menu.aboutToShow.connect(lambda:window.tray_menu(menu)); window.tray_menu(menu); tray.setContextMenu(menu); tray.activated.connect(lambda reason:window.show() if reason==QSystemTrayIcon.ActivationReason.Trigger else None); tray.show() if QSystemTrayIcon.isSystemTrayAvailable() else None; window.show(); code=app.exec(); window.sub.blockSignals(True); window.sub.kill(); window.sub.waitForFinished(1000); window.game_pool.shutdown(wait=True,cancel_futures=True); window.location_pool.shutdown(wait=True,cancel_futures=True);
+    window=Mixer(); tray=QSystemTrayIcon(app.windowIcon(),app); menu=QMenu(); menu.aboutToShow.connect(lambda:window.tray_menu(menu)); window.tray_menu(menu); tray.setContextMenu(menu); tray.activated.connect(lambda reason:window.show() if reason==QSystemTrayIcon.ActivationReason.Trigger else None); tray.show() if QSystemTrayIcon.isSystemTrayAvailable() else None; window.show(); code=app.exec(); window.sub.blockSignals(True); window.sub.kill(); window.sub.waitForFinished(1000); window.game_pool.shutdown(wait=True,cancel_futures=True); window.location_pool.shutdown(wait=True,cancel_futures=True);
     if window.game_clear_pending: window.finish_game_clear()
     lock.unlock();
     if getattr(window,"restart_requested",False): subprocess.Popen([sys.executable, str(Path(__file__).resolve())],start_new_session=True)

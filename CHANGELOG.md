@@ -1,3 +1,8 @@
+# v0.6.0 — distribution candidate
+- Native Arch packaging, desktop launcher and original mixer SVG icon.
+- Shared icon for application, header and tray; manual installer updated.
+- No audio engine changes intended. Native package acceptance pending.
+
 # v0.5.0 — development candidate
 - Bound JSON imports and validate configuration, profiles and backup icon dimensions.
 - Use atomic writes for settings, routes, preferences and application lists.

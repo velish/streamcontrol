@@ -1,29 +1,11 @@
 # StreamControl
 
-A persistent application audio mixer for Linux using
-PipeWire, WirePlumber and PySide6.
+Persistent per-application audio control for Linux with PipeWire, WirePlumber and PySide6. Free community software by velish, licensed GPL-3.0-or-later. Optional donations are planned; no paid features.
 
-## Development status
+## Distribution candidate 0.6.0
 
-Current development baseline: v0.5.0.
+Initial target: Arch/Garuda, KDE Plasma Wayland. Other environments are not yet validated. Native package installation does not enable autostart or modify personal settings. Quit existing instances before upgrading. Remove any older per-user installation using its own uninstall script before installing the native package: a local desktop entry can shadow the system entry. Back up your configuration first. Do not use the manual uninstall script to remove a pacman-managed installation.
 
-StreamControl is undergoing public release preparation.
-This repository is not yet a production release.
+Build from the supplied packaging bundle with `makepkg` as a normal user; install the resulting package with `sudo pacman -U <package-file>`. Launch `streamcontrol` or select StreamControl in the application menu. Remove with `sudo pacman -R streamcontrol`; settings remain. Manual source installation remains available via `streamcontrol/install.sh [--autostart]` with dependencies already installed.
 
-The existing application documentation is available in
-[streamcontrol/README.md](streamcontrol/README.md).
-
-## Initial target platform
-
-- Arch Linux and Garuda Linux
-- KDE Plasma
-- PipeWire and WirePlumber
-- Wayland
-
-Other desktop environments and distributions require
-additional compatibility testing.
-
-## Licence
-
-GPL-3.0-or-later. See LICENSE. Publisher: velish.
-Free community software; optional donations are planned.
+Live meters use local capture processes; microphone monitoring is opt-in. Routing fallback is best effort, not a privacy guarantee. See [application documentation](streamcontrol/README.md) and [changelog](CHANGELOG.md).

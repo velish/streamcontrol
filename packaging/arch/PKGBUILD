@@ -1,0 +1,25 @@
+# Maintainer: velish
+pkgname=streamcontrol
+pkgver=0.6.0
+pkgrel=1
+pkgdesc='Persistent application audio mixer for PipeWire'
+arch=('any')
+license=('GPL-3.0-or-later')
+depends=('python' 'pyside6' 'libpulse' 'pipewire' 'pipewire-pulse' 'wireplumber' 'python-dbus')
+optdepends=('icoutils: Windows executable icon extraction' 'alsa-utils: hardware audio diagnostics')
+source=("streamcontrol-${pkgver}.tar.gz")
+sha256sums=('c6db73275001ebbf26747bddc2f5cf84570488b73a98362382d1e14136f4ab7e')
+check() {
+  cd "$srcdir/streamcontrol-${pkgver}/streamcontrol"
+  python -B -m unittest discover -v
+}
+package() {
+  cd "$srcdir/streamcontrol-${pkgver}"
+  install -dm755 "$pkgdir/usr/share/streamcontrol"
+  install -m644 streamcontrol/{streamcontrol.py,game_icons.py,window_state.py,version.py,chevron-dark.svg,chevron-light.svg,streamcontrol.svg} "$pkgdir/usr/share/streamcontrol/"
+  install -Dm755 packaging/streamcontrol "$pkgdir/usr/bin/streamcontrol"
+  install -Dm644 packaging/streamcontrol.desktop "$pkgdir/usr/share/applications/streamcontrol.desktop"
+  install -Dm644 streamcontrol/streamcontrol.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/streamcontrol.svg"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/streamcontrol/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/streamcontrol/LICENSE"
+}

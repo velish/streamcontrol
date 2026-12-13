@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=StreamControl
+Comment=Persistent application audio mixer
+Exec=streamcontrol
+Icon=streamcontrol
+Terminal=false
+Categories=AudioVideo;Audio;Qt;
+Keywords=Audio;Mixer;Volume;PipeWire;

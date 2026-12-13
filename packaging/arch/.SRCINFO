@@ -1,0 +1,19 @@
+pkgbase = streamcontrol
+	pkgdesc = Persistent application audio mixer for PipeWire
+	pkgver = 0.6.0
+	pkgrel = 1
+	arch = any
+	license = GPL-3.0-or-later
+	depends = python
+	depends = pyside6
+	depends = libpulse
+	depends = pipewire
+	depends = pipewire-pulse
+	depends = wireplumber
+	depends = python-dbus
+	optdepends = icoutils: Windows executable icon extraction
+	optdepends = alsa-utils: hardware audio diagnostics
+	source = streamcontrol-0.6.0.tar.gz
+	sha256sums = c6db73275001ebbf26747bddc2f5cf84570488b73a98362382d1e14136f4ab7e
+
+pkgname = streamcontrol

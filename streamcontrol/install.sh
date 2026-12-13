@@ -11,14 +11,14 @@ config=${XDG_CONFIG_HOME:-$HOME/.config}
 app="$data/streamcontrol"
 mkdir -p "$app" "$data/applications"
 install -m 755 streamcontrol.py "$app/"
-install -m 644 game_icons.py window_state.py version.py chevron-dark.svg chevron-light.svg "$app/"
+install -m 644 game_icons.py window_state.py version.py chevron-dark.svg chevron-light.svg streamcontrol.svg "$app/"
 python - "$app" "$data/applications/streamcontrol.desktop" <<'PY'
 import sys
 from pathlib import Path
 # Desktop Entry Exec quoting, including literal percent field codes.
 def quote(s):
     return '"'+s.replace('\\','\\\\\\\\').replace('"','\\\\"').replace('$','\\\\$').replace('`','\\\\`').replace('%','%%')+'"'
-Path(sys.argv[2]).write_text('[Desktop Entry]\nType=Application\nName=StreamControl\nExec='+quote(sys.executable)+' '+quote(str(Path(sys.argv[1])/'streamcontrol.py'))+'\nIcon=audio-volume-high\nCategories=AudioVideo;Audio;Qt;\nTerminal=false\n')
+Path(sys.argv[2]).write_text('[Desktop Entry]\nType=Application\nName=StreamControl\nExec='+quote(sys.executable)+' '+quote(str(Path(sys.argv[1])/'streamcontrol.py'))+'\nIcon='+str(Path(sys.argv[1])/'streamcontrol.svg')+'\nCategories=AudioVideo;Audio;Qt;\nTerminal=false\n')
 PY
 if [[ ${1:-} == --autostart ]]; then
     mkdir -p "$config/autostart"
