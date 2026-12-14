@@ -1,7 +1,7 @@
-pkgbase = streamcontrol
+pkgbase = streamcontrol-audio
 	pkgdesc = Persistent application audio mixer for PipeWire
 	pkgver = 0.9.0beta1
-	pkgrel = 1
+	pkgrel = 3
 	url = https://github.com/velish/streamcontrol
 	arch = any
 	license = GPL-3.0-or-later
@@ -12,10 +12,13 @@ pkgbase = streamcontrol
 	depends = pipewire-pulse
 	depends = wireplumber
 	depends = python-dbus
+	depends = hicolor-icon-theme
 	optdepends = icoutils: Windows executable icon extraction
 	optdepends = alsa-utils: hardware audio diagnostics
+	conflicts = streamcontrol
+	conflicts = streamcontrol-git
 	options = !debug
 	source = https://github.com/velish/streamcontrol/releases/download/v0.9.0-beta.1/streamcontrol-0.9.0beta1.tar.gz
 	sha256sums = 42465924d7001b440e272c54bd853164043154b3f1a99807c6c05ef1aee808a3
 
-pkgname = streamcontrol
+pkgname = streamcontrol-audio

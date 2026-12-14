@@ -1,33 +1,189 @@
 # Installation
 
-## Native Arch / Garuda
+StreamControl is free and open source.
 
-Use the verified package from the project release when available. Check its SHA256 against the published checksum before installing. Checksums alone do not authenticate the publisher.
+Application version: v0.9.0-beta.1.
 
-```sh
-sudo pacman -U ./streamcontrol-0.6.0-1-any.pkg.tar.zst
-streamcontrol
-```
+The validated Arch package is `streamcontrol-audio`,
+version `0.9.0beta1-3`.
 
-For local builds, use the matching source archive alongside `packaging/arch/PKGBUILD` in a writable build directory. Run `makepkg --verifysource` then `makepkg --cleanbuild` as a normal user. The current recipe expects the original matching source tarball; it is not yet an AUR recipe.
+The application executable remains `streamcontrol`.
 
-Dependencies: python, pyside6, libpulse, pipewire, pipewire-pulse, wireplumber, python-dbus. Build tools: base-devel. Optional: icoutils and alsa-utils. Use your distribution's supported package update procedure; avoid partial Arch upgrades.
+## Native Arch / Garuda installation
 
-Quit existing instances and back up settings before upgrading. Remove an older manual installation using its matching uninstall script before installing the native package. Do not use the manual uninstaller for pacman-managed files.
+Visit [GitHub Releases](https://github.com/velish/streamcontrol/releases)
+and select the Arch Packaging Revision 3 release when available.
 
-Remove native installation: `sudo pacman -R streamcontrol`. Personal settings remain. Native installation does not enable autostart.
+Download the following files into the same directory:
+
+- streamcontrol-audio-0.9.0beta1-3-any.pkg.tar.zst
+- SHA256SUMS
+
+Verify the downloaded package:
+
+    sha256sum --ignore-missing -c SHA256SUMS
+
+Confirm that the native package is explicitly reported as OK.
+
+The package is unsigned. Checksums verify integrity but
+do not authenticate the publisher.
+
+Do not disable your system's package signature policy.
+
+Quit any running StreamControl instance before installation.
+
+Install the package:
+
+    sudo pacman -U ./streamcontrol-audio-0.9.0beta1-3-any.pkg.tar.zst
+
+Launch from the application menu or run:
+
+    streamcontrol
+
+Native installation does not enable autostart.
+
+## Runtime dependencies
+
+Required Arch packages:
+
+- python
+- pyside6
+- libpulse
+- pipewire
+- pipewire-pulse
+- wireplumber
+- python-dbus
+- hicolor-icon-theme
+
+Optional packages:
+
+- icoutils: Windows executable icon extraction
+- alsa-utils: hardware audio diagnostics
+
+Use your distribution's supported update procedure.
+Avoid partial Arch Linux upgrades.
+
+## Upgrading an existing installation
+
+Quit StreamControl and back up your configuration.
+
+The default configuration directory is:
+
+    ~/.config/streamcontrol
+
+For an existing configuration directory, create a private backup:
+
+    umask 077
+    tar -C "$HOME/.config" -czf "$HOME/streamcontrol-config-$(date +%Y%m%d-%H%M%S).tar.gz" streamcontrol
+
+Users of streamcontrol-audio revision 2 can upgrade directly
+using the revision 3 native package.
+
+Users of the original streamcontrol package must migrate
+to the renamed package.
+
+Inspect the installed package first:
+
+    pacman -Qi streamcontrol
+
+Only if it is the original package from this project,
+remove it using:
+
+    sudo pacman -R streamcontrol
+
+Then install the new native package using the command above.
+
+Review all proposed package removals carefully.
+
+Do not force package removal or overwrite unrelated files.
+
+The unrelated streamcontrol-git package is not part
+of this project.
+
+Do not delete your StreamControl configuration directory.
+
+Remove older manual installations using their matching
+uninstall script before installing the native package.
+
+Do not use the manual uninstaller for pacman-managed files.
+
+## Building the Arch package
+
+Install the required Arch build tools, including base-devel,
+using your distribution's supported package management procedure.
+
+Copy the files from packaging/arch into a writable
+build directory.
+
+Review the PKGBUILD before executing it.
+
+The recipe downloads the original public beta source archive
+and verifies its SHA-256 checksum.
+
+As a normal user, run:
+
+    makepkg --verifysource
+    makepkg --cleanbuild --syncdeps
+
+The recipe includes the offline automated test suite.
+
+Install the resulting package using pacman -U.
+
+The packaging recipe is licensed under 0BSD.
+The application remains GPL-3.0-or-later.
+
+## AUR availability
+
+AUR publication is pending.
+
+Do not attempt installation through an AUR helper until
+publication of streamcontrol-audio has been confirmed.
+
+The unrelated streamcontrol-git package is not this project.
+
+## Removing the native installation
+
+Quit StreamControl completely, then run:
+
+    sudo pacman -R streamcontrol-audio
+
+Personal settings remain in the configuration directory.
 
 ## Source installation
 
-With the above runtime dependencies installed, from the repository root:
+Obtain the original public beta source archive from:
 
-```sh
-cd streamcontrol
-python -B streamcontrol.py
-# After quitting the test instance:
-bash install.sh
-```
+https://github.com/velish/streamcontrol/releases/tag/v0.9.0-beta.1
 
-Use `bash install.sh --autostart` only if you want login startup. Existing autostart entries may be retained. Launch from the desktop menu. Remove with `bash uninstall.sh` from the matching source directory. Do not run the application or manual installer as root.
+Verify the published SHA-256 checksum before extraction.
 
-Settings are normally under `~/.config/streamcontrol`. Back up before migration. No compatibility claim is made for other distributions yet.
+With the required runtime dependencies installed,
+from the extracted source directory:
+
+    cd streamcontrol
+    python -B streamcontrol.py
+
+After quitting the test instance:
+
+    bash install.sh
+
+Use bash install.sh --autostart only if login startup
+is wanted. Existing autostart entries may be retained.
+
+Launch from the desktop menu.
+
+Remove a manual installation using bash uninstall.sh
+from the matching source directory.
+
+Do not run the application or manual installer as root.
+
+## Compatibility
+
+The native package has been built and tested in a clean
+Arch Linux environment.
+
+Live application acceptance has been completed on Garuda
+Linux with KDE Plasma Wayland, PipeWire and WirePlumber.
+
+Other desktop environments and distributions have not
+undergone equivalent live compatibility testing.

@@ -28,7 +28,17 @@ Persistent per-application audio management for Linux, built for PipeWire. Set v
 
 ## Installation
 
-Initially tested on Garuda Linux, KDE Plasma Wayland, PipeWire and WirePlumber. Other distributions and desktops are not yet validated. See [installation](docs/INSTALLATION.md) for native Arch packaging and source installation. Public downloads and AUR publication are pending.
+Initially tested on Garuda Linux, KDE Plasma Wayland, PipeWire and WirePlumber. Other distributions and desktops are not yet validated. See [installation](docs/INSTALLATION.md) for native Arch packaging and source installation. The first public beta is available from
+[GitHub Releases](https://github.com/velish/streamcontrol/releases).
+
+The validated Arch package is `streamcontrol-audio`
+(version `0.9.0beta1-3`). Select the Arch Packaging Revision 3
+release when available.
+
+The application executable remains `streamcontrol`.
+
+AUR publication is pending. The unrelated
+`streamcontrol-git` package is not part of this project.
 
 ## Known limitations
 

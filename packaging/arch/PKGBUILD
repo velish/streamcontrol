@@ -1,13 +1,18 @@
+# SPDX-License-Identifier: 0BSD
+# SPDX-FileCopyrightText: 2026 velish
+# Packaging recipe licensed under 0BSD.
+# StreamControl application: GPL-3.0-or-later.
 # Maintainer: velish
-pkgname=streamcontrol
+pkgname=streamcontrol-audio
 pkgver=0.9.0beta1
-pkgrel=1
+pkgrel=3
 pkgdesc='Persistent application audio mixer for PipeWire'
 arch=('any')
 url='https://github.com/velish/streamcontrol'
 options=('!debug')
 license=('GPL-3.0-or-later')
-depends=('python' 'pyside6' 'libpulse' 'pipewire' 'pipewire-pulse' 'wireplumber' 'python-dbus')
+depends=('python' 'pyside6' 'libpulse' 'pipewire' 'pipewire-pulse' 'wireplumber' 'python-dbus' 'hicolor-icon-theme')
+conflicts=('streamcontrol' 'streamcontrol-git')
 optdepends=('icoutils: Windows executable icon extraction' 'alsa-utils: hardware audio diagnostics')
 source=("https://github.com/velish/streamcontrol/releases/download/v0.9.0-beta.1/streamcontrol-${pkgver}.tar.gz")
 sha256sums=('42465924d7001b440e272c54bd853164043154b3f1a99807c6c05ef1aee808a3')
